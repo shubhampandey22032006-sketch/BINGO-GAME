@@ -1,0 +1,37 @@
+BINGO ARENA — SOUND UPGRADE NOTES
+
+UI: unchanged. The only visual addition is a small round sound on/off button in the
+top-right header, next to LIVE. Remove the <button className="soundToggle"> in App.jsx
+if you do not want it.
+
+NEW FILE: src/sound.js
+- All cues are synthesized with the Web Audio API. No audio files to upload or host.
+- Bell, mallet, brass and click voices, a soft limiter, and a short generated room reverb.
+
+CUES (one per game event, priority: win > line > turn > join > call)
+- call : a wooden "tok" when any player's number is called
+- join : two-note bell chime when someone joins or rejoins
+- line : rising bell arpeggio when YOUR board completes a line (only you hear it)
+- turn : two bright mallet hits when it becomes YOUR turn (new)
+- win  : brass fanfare with a bell-sparkle chord for everyone
+
+FIXES
+- Joining, rejoining or reloading a room mid-game no longer plays a stray sound
+  (the old code could play a tap/line/win/join cue on entry).
+- A single game change never stacks several cues on top of each other.
+- Sounds start reliably on iOS and Android after the first tap (audio context is
+  resumed before playback; stale cues that arrive too late are skipped).
+- Win, line and turn cues also give a short vibration on Android where supported.
+
+MUTE
+- The header button mutes all cues and vibration. The choice is saved on the device.
+
+SUPABASE: no SQL change needed for this update.
+
+TESTING
+1. Open the game on two phones. Tap once on each phone to unlock sound.
+2. Pick numbers on each turn: you should hear "call" for every pick.
+3. Turn ring: when it is your turn, you should hear the "turn" cue.
+4. Complete a line: only that player hears the "line" cue.
+5. Finish five lines: everyone hears the "win" fanfare.
+6. On iPhone, the silent switch mutes Web Audio. Check it is off during testing.
