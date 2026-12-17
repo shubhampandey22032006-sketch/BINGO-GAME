@@ -1,0 +1,39 @@
+BINGO ARENA: PRODUCTION UPDATE
+
+WHAT CHANGED
+- Room size (2 to 5 seats) is enforced on the server, inside a locked transaction. Two people joining the last seat at the same moment: only one gets it.
+- Direct writes to rooms and players are removed for browsers. The old open insert and update policies let any client add players or flip seat status.
+- Create room is one transaction (room + host seat). Codes come from a safe alphabet with no look-alikes, and are checked for uniqueness.
+- Lobby shows only real players, and seat count matches the room size. Players who leave or lose connection in the lobby free their seat.
+- A replacement in a live game takes over the exited player's seat in place: same board and same turn position.
+- Only the host can start the game. Start needs every seat filled and every board locked.
+- Locked boards are shown correctly after a reload (before, the lobby showed an empty grid).
+- Your board draft and your room are restored after a reload.
+- Chat history now loads the newest 60 messages (before: the oldest 60).
+- Realtime DELETE events carry the room id (replica identity full), so freed seats appear immediately for everyone.
+- Polling every 12 seconds refreshes seats, moves and chat as a fallback.
+- Confirm dialogs replace the browser's window.confirm. Toasts disappear by themselves.
+- Responsive layout: mobile first, two columns from 980px, tested at 360, 390, 768 and 1280 wide.
+
+V4 FIXES (run supabase-v4-fixes.sql once, after v3)
+- Winner rule: when a number completes five lines, the player who called it wins if they have five lines, even if another player gets five from the same number. If the caller has no five lines, the next player in turn order with five lines wins. Before: the earliest-joined player always won a tie.
+- Closed games: a join first removes players whose heartbeat is older than 30 seconds. If no fresh player is left, the room is deleted and the link shows "Room not found". Before: a room whose players closed their browsers stayed "full" forever.
+
+UPGRADE STEPS
+1. Supabase SQL Editor: run supabase-v3-production.sql once, then supabase-v4-fixes.sql once.
+2. Replace the project files (src/, index.html, README.md, package.json, tests/) and push to GitHub.
+3. Vercel: confirm the two environment variables, then redeploy.
+
+VERIFICATION DONE
+- Database: 73 scenario checks pass on PostgreSQL 16 (permissions, validation, the 8-way race, turns, takeover, rejoin, win detection, heartbeat, reset, winner rule on 200 random positions, closed games).
+- End-to-end in Chromium against the real Supabase client and REST API: create, join, capacity refusal, lock, start, reload restore, exit and replacement, winner, new round, room cleanup, chat sync, reactions, WhatsApp share, invite link auto-join, board draft after reload, stale seat freed and rejoined, five-seat layout. No horizontal overflow at 360, 390, 768 and 1280. No app errors in the console.
+- Unit tests: 9 pass (game rules and sound engine).
+- Not tested: live Supabase Realtime delivery (the local test environment has no realtime server; polling covered every flow).
+
+DECISION TO CONFIRM
+- The reference photo shows a FREE star in the centre of the board. Each room uses numbers 1 to 25 exactly once, so the centre is a normal number. Add a FREE cell only if the game rules are changed.
+
+KNOWN LIMITS
+- Anonymous access by design (friend-group app). Chat names are not verified.
+- Reactions are live only.
+- A phone in the background for over about 30 seconds loses its lobby seat and must rejoin.
